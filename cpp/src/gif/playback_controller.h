@@ -64,6 +64,7 @@ private:
     void on_playback_finished();
     void update_cursor_for_frame(int index);
     void on_cursor_toggled(bool visible);
+    void on_loop_toggled(bool loop);
     void destroy_preview_label();
     std::pair<int, int> get_trim_range() const;
     void on_save();

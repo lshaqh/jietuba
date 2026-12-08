@@ -78,6 +78,8 @@ public:
     void set_playing(bool playing);
     std::pair<int, int> get_trim_range() const { return slider_->get_trim_range(); }
     RangeSlider *slider() const { return slider_; }
+    // The loop switch, on unless the user turned it off.
+    bool is_looping() const { return loop_btn_ ? loop_btn_->isChecked() : true; }
 signals:
     void play_pause();
     void speed_changed(double speed);
@@ -89,6 +91,8 @@ signals:
     void close_requested();
     // The cursor display switch.
     void cursor_toggled(bool visible);
+    // The loop switch.
+    void loop_toggled(bool loop);
 protected:
     void paintEvent(QPaintEvent *event) override;
 private:
@@ -109,6 +113,7 @@ private:
     QLabel *time_label_ = nullptr;
     ClickMenuButton *speed_label_ = nullptr;
     QPushButton *play_btn_ = nullptr;
+    QPushButton *loop_btn_ = nullptr;
     QPushButton *rerecord_btn_ = nullptr;
     QPushButton *cursor_btn_ = nullptr;
     QPushButton *copy_btn_ = nullptr;

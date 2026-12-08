@@ -516,6 +516,48 @@ fn alpha_blend_sprite(
 mod tests {
     use super::*;
 
+    /// 导出的 GIF 必须自循环：文件里带 NETSCAPE2.0 循环块且循环次数为 0（无限）。
+    /// 缺了它，微信、浏览器、照片查看器这类播放器只播一遍就停在最后一帧。
+    #[test]
+    fn export_marks_the_gif_as_infinite_loop() {
+        let store = store_with_timestamps(&[0, 100, 200]);
+        let path = std::env::temp_dir().join(format!(
+            "jietuba_loop_test_{}.gif",
+            std::process::id()
+        ));
+        let opts = GifExportOptions {
+            path: path.to_string_lossy().into_owned(),
+            width: 0,
+            height: 0,
+            repeat: 0,
+            frame_start: 0,
+            frame_end: 0,
+            cursor_sprites: None,
+            cursor_infos: None,
+            speed_multiplier: 1.0,
+        };
+        let exported = export_gif(&store, &opts, None);
+        let bytes = std::fs::read(&path).unwrap_or_default();
+        let _ = std::fs::remove_file(&path);
+        exported.expect("export_gif failed");
+
+        let marker = b"NETSCAPE2.0";
+        let at = bytes
+            .windows(marker.len())
+            .position(|w| w == marker)
+            .expect("导出的 GIF 没有 NETSCAPE2.0 循环块");
+        assert!(at >= 3, "循环块前面缺少扩展头");
+        assert_eq!(bytes[at - 3], 0x21, "应用扩展引导符");
+        assert_eq!(bytes[at - 2], 0xFF, "应用扩展标签");
+        assert_eq!(bytes[at - 1], 0x0B, "标识符块长度");
+        // 0x03 0x01 之后是循环次数的小端 u16：0 表示无限。
+        assert_eq!(
+            &bytes[at + marker.len()..at + marker.len() + 4],
+            &[0x03, 0x01, 0x00, 0x00],
+            "循环次数必须是 0（无限循环）"
+        );
+    }
+
     #[test]
     fn test_rgb_to_rgba() {
         let rgb = vec![10, 20, 30, 40, 50, 60];

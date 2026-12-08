@@ -72,6 +72,7 @@ void PlaybackController::start_playback(std::vector<FrameData> &frames) {
     // The playback engine.
     engine_ = new PlaybackEngine;
     engine_->load(&frames, fps, recorder_->store());
+    engine_->set_loop(playback_toolbar_->is_looping());
     engine_->set_display_size(preview_label_->width(), preview_label_->height());
     connect(engine_, &PlaybackEngine::frame_ready, this, &PlaybackController::on_frame_ready);
     connect(engine_, &PlaybackEngine::frame_changed, this, &PlaybackController::on_playback_frame_index);
@@ -128,6 +129,7 @@ void PlaybackController::connect_playback_toolbar() {
     connect(tb, &PlaybackToolbar::rerecord, this, &PlaybackController::on_rerecord);
     connect(tb, &PlaybackToolbar::close_requested, this, &PlaybackController::close_requested);
     connect(tb, &PlaybackToolbar::cursor_toggled, this, &PlaybackController::on_cursor_toggled);
+    connect(tb, &PlaybackToolbar::loop_toggled, this, &PlaybackController::on_loop_toggled);
 }
 
 void PlaybackController::disconnect_and_destroy_playback_toolbar() {
@@ -140,6 +142,7 @@ void PlaybackController::disconnect_and_destroy_playback_toolbar() {
     disconnect(tb, &PlaybackToolbar::seek_requested, nullptr, nullptr);
     disconnect(tb, &PlaybackToolbar::trim_changed, nullptr, nullptr);
     disconnect(tb, &PlaybackToolbar::cursor_toggled, nullptr, nullptr);
+    disconnect(tb, &PlaybackToolbar::loop_toggled, nullptr, nullptr);
     tb->hide();
     tb->deleteLater();
     playback_toolbar_ = nullptr;
@@ -247,6 +250,11 @@ void PlaybackController::update_cursor_for_frame(int index) {
 void PlaybackController::on_cursor_toggled(bool visible) {
     cursor_export_enabled_ = visible;
     if (cursor_overlay_) cursor_overlay_->set_cursor_visible(visible);
+}
+
+void PlaybackController::on_loop_toggled(bool loop) {
+    log_debug(T("回放循环: {loop}", {{"loop", loop ? QStringLiteral("开") : QStringLiteral("关")}}), "GIF");
+    if (engine_) engine_->set_loop(loop);
 }
 
 // ── Preview layer ──

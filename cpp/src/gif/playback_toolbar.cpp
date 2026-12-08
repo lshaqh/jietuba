@@ -190,6 +190,16 @@ void PlaybackToolbar::build_ui() {
     connect(play_btn_, &QPushButton::clicked, this, &PlaybackToolbar::on_play_clicked);
     row_->addWidget(play_btn_);
 
+    // Loop, on by default: the preview replays the trimmed range instead of stopping on the
+    // last frame, matching what the exported GIF does.
+    loop_btn_ = new QPushButton;
+    loop_btn_->setCheckable(true);
+    loop_btn_->setChecked(true);
+    loop_btn_->setToolTip(tr_text("循环播放"));
+    set_button_icon(loop_btn_, QString::fromUtf8("Sync.svg"));
+    connect(loop_btn_, &QPushButton::clicked, this, [this] { emit loop_toggled(loop_btn_->isChecked()); });
+    row_->addWidget(loop_btn_);
+
     time_label_ = new QLabel("00:00 / 00:00");
     row_->addWidget(time_label_);
 

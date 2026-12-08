@@ -43,6 +43,9 @@ public:
     void seek(int index);
     void set_speed(double speed);
     void set_trim(int start, int end);
+    // Looping restarts at trim_start instead of stopping on the last frame.
+    void set_loop(bool loop) { loop_ = loop; }
+    bool is_looping() const { return loop_; }
     FrameData &get_frame(int index) { return (*frames_)[static_cast<size_t>(index)]; }
     // Decodes one frame on demand, for seek previews and the first frame.
     QImage get_frame_image(int index, int display_width, int display_height) const;
@@ -72,6 +75,7 @@ private:
     int decoder_w_ = 0;
     int decoder_h_ = 0;
     PlayState state_ = PlayState::IDLE;
+    bool loop_ = true;
     std::unique_ptr<gifrecorder::FrameDecoder> decoder_;
     QTimer timer_;
 };
