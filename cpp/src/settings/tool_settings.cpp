@@ -147,6 +147,7 @@ ToolSettingsManager::ToolSettingsManager(QSettings &settings, QSettings *local_s
         _load_tool_settings(tool);
         tools_.insert(it.key(), tool);
     }
+    migrate_capture_replay_keys();
 }
 void ToolSettingsManager::_load_tool_settings(ToolSettings &tool) {
     for (auto it = tool.defaults.begin(); it != tool.defaults.end(); ++it) {
@@ -322,6 +323,26 @@ void ToolSettingsManager::import_settings(const QVariantMap &values) {
         _save_tool_settings(*tool);
     }
 }
+void ToolSettingsManager::migrate_capture_replay_keys() {
+    constexpr int CURRENT = 1;
+    if (get_capture_replay_keys_version() >= CURRENT) return;
+    // Only the old defaults move; anything the user chose themselves (including empty) is left
+    // alone, and an empty value simply picks up the new default on read.
+    static const std::pair<const char *, const char *> MOVED[] = {
+        {"inapp_prev_capture", ","},
+        {"inapp_next_capture", "."},
+    };
+    for (const auto &[key, moved_to] : MOVED) {
+        const QString path = QString("inapp/") + QLatin1String(key);
+        if (!qsettings.contains(path)) continue;
+        const QString value = qsettings.value(path).toString().trimmed().toLower();
+        if (value != QLatin1String("left") && value != QLatin1String("right")) continue;
+        qsettings.setValue(path, QString::fromLatin1(moved_to));
+        log_debug(T("截图历史切换键从方向键改为 {key}", {{"key", QString::fromLatin1(moved_to)}}), "Settings");
+    }
+    set_capture_replay_keys_version(CURRENT);
+}
+
 void ToolSettingsManager::keep_older_hotkey_defaults() {
     constexpr int CURRENT = 2;
     if (get_hotkey_defaults_version() >= CURRENT) return;

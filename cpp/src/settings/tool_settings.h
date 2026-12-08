@@ -130,6 +130,10 @@ public:
     // Settings from before the Ctrl+1 to Ctrl+5 defaults store the older defaults of the
     // hotkeys they never set, so an update moves nobody's hotkeys. Once per settings file.
     void keep_older_hotkey_defaults();
+    // 2.2.3 put the screenshot history replay back on , and . so the arrows nudge the cursor.
+    // A settings file written by an older build still holds left/right: those two values are
+    // rewritten, and only those, so a key the user picked themselves stays. Once per file.
+    void migrate_capture_replay_keys();
     // Reads and writes the settings file at path from now on (data_folder::move_settings_file).
     void use_settings_file(const QString &path);
     static bool is_absolute_save_path(const QString &value);

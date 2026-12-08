@@ -500,6 +500,47 @@ private slots:
         QCOMPARE(ShortcutManager::parse_hotkey("ctrl+comma").second, VK_OEM_COMMA);
         QVERIFY(mouse_gesture_binding_matches("ctrl+dragleft", &undo, "dragleft"));
         QVERIFY(!mouse_gesture_binding_matches("", &undo, "dragleft"));
+        // The capture history replay sits on the comma and period keys, so the arrows nudge the
+        // cursor; both spellings of those keys, and the shapes they type, must parse to them.
+        const std::pair<const char *, int> punctuation[] = {
+            {",", Qt::Key_Comma}, {"comma", Qt::Key_Comma}, {"<", Qt::Key_Comma},
+            {".", Qt::Key_Period}, {"period", Qt::Key_Period}, {">", Qt::Key_Period},
+        };
+        for (const auto &[text, key] : punctuation) {
+            const auto parsed = parse_shortcut_to_qt(QString::fromLatin1(text));
+            QVERIFY2(parsed.has_value(), text);
+            QCOMPARE(parsed->first, key);
+            QCOMPARE(parsed->second, Qt::KeyboardModifiers(Qt::NoModifier));
+        }
+        // Out of the box, the two replay bindings load as the comma and the period.
+        const auto replay = load_inapp_bindings({"inapp_prev_capture", "inapp_next_capture"});
+        QCOMPARE(replay.value("inapp_prev_capture").first, int(Qt::Key_Comma));
+        QCOMPARE(replay.value("inapp_next_capture").first, int(Qt::Key_Period));
+    }
+
+    // A settings file from 2.2.2 or older holds the replay on the arrows; the migration moves
+    // exactly those two values and leaves every other binding as the user set it.
+    void olderReplayKeysMoveOffTheArrows() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath("older.ini");
+        {
+            QSettings older(path, QSettings::IniFormat);
+            older.setValue("inapp/inapp_prev_capture", "left");
+            older.setValue("inapp/inapp_next_capture", "right");
+            older.setValue("inapp/inapp_save", "ctrl+alt+s");
+            older.sync();
+        }
+        QSettings settings(path, QSettings::IniFormat);
+        ToolSettingsManager manager(settings);
+        QCOMPARE(manager.get_inapp_shortcut("inapp_prev_capture"), QString(","));
+        QCOMPARE(manager.get_inapp_shortcut("inapp_next_capture"), QString("."));
+        QCOMPARE(manager.get_inapp_shortcut("inapp_save"), QString("ctrl+alt+s"));
+        QCOMPARE(manager.get_capture_replay_keys_version(), 1);
+        // A value chosen after the migration stays, so setting the arrows back on purpose works.
+        manager.set_inapp_shortcut("inapp_prev_capture", "left");
+        ToolSettingsManager again(settings);
+        QCOMPARE(again.get_inapp_shortcut("inapp_prev_capture"), QString("left"));
     }
 
     // Paused by the user or a game, every registration and hook binding is released, so the keys

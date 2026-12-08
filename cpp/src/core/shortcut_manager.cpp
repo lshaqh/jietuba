@@ -560,6 +560,11 @@ const QMap<int, QString> &get_key_display_map() {
             {Qt::Key_Home, "Home"}, {Qt::Key_End, "End"}, {Qt::Key_Left, "Left"}, {Qt::Key_Up, "Up"},
             {Qt::Key_Right, "Right"}, {Qt::Key_Down, "Down"}, {Qt::Key_PageUp, "PageUp"}, {Qt::Key_PageDown, "PageDown"},
             {Qt::Key_Space, "Space"},
+            // Punctuation: the capture history replay defaults to , and ., so a binding on either
+            // has to round-trip through the settings file and the recorder.
+            {Qt::Key_Comma, ","}, {Qt::Key_Period, "."}, {Qt::Key_Semicolon, ";"}, {Qt::Key_Slash, "/"},
+            {Qt::Key_Minus, "-"}, {Qt::Key_Equal, "="}, {Qt::Key_BracketLeft, "["}, {Qt::Key_BracketRight, "]"},
+            {Qt::Key_Backslash, "\\"}, {Qt::Key_Apostrophe, "'"}, {Qt::Key_QuoteLeft, "`"},
         };
         for (const auto &[key, name] : entries) result[key] = name;
         return result;
@@ -579,6 +584,16 @@ const QMap<QString, int> &get_key_parse_map() {
             {"Home", Qt::Key_Home, {}}, {"End", Qt::Key_End, {}}, {"Left", Qt::Key_Left, {}}, {"Up", Qt::Key_Up, {}},
             {"Right", Qt::Key_Right, {}}, {"Down", Qt::Key_Down, {}}, {"PageUp", Qt::Key_PageUp, {}},
             {"PageDown", Qt::Key_PageDown, {}}, {"Space", Qt::Key_Space, {}},
+            // Punctuation, spelled the way the recorder writes it, plus the shape each key types:
+            // "<" and ">" parse to the comma and period keys, which is where they sit on the
+            // keyboard, so a binding written either way matches the same physical key.
+            {",", Qt::Key_Comma, {"comma"}}, {".", Qt::Key_Period, {"period"}},
+            {";", Qt::Key_Semicolon, {"semicolon"}}, {"/", Qt::Key_Slash, {"slash"}},
+            {"-", Qt::Key_Minus, {"minus"}}, {"=", Qt::Key_Equal, {"equal", "equals"}},
+            {"[", Qt::Key_BracketLeft, {"lbracket"}}, {"]", Qt::Key_BracketRight, {"rbracket"}},
+            {"\\", Qt::Key_Backslash, {"backslash"}}, {"'", Qt::Key_Apostrophe, {"quote"}},
+            {"`", Qt::Key_QuoteLeft, {"grave", "oem3"}},
+            {"<", Qt::Key_Comma, {}}, {">", Qt::Key_Period, {}},
         };
         for (const auto &[name, key, aliases] : entries) {
             result[QString(name).toLower()] = key;
