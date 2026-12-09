@@ -213,12 +213,17 @@ QVariant ToolSettingsManager::get_app_setting(const QString &key, QVariant fallb
     return typed_value(app_setting_path(key), fallback);
 }
 void ToolSettingsManager::set_app_setting(const QString &key, const QVariant &value) {
-    qsettings.setValue(app_setting_path(key), value);
+    const QString path = app_setting_path(key);
+    qsettings.setValue(path, value);
+    note_capture_replay_key_written(path);
 }
 QString ToolSettingsManager::get_inapp_shortcut(const QString &key) const {
     return qsettings.value("inapp/" + key, app_defaults_.value(key, "")).toString();
 }
-void ToolSettingsManager::set_inapp_shortcut(const QString &key, const QString &value) { qsettings.setValue("inapp/" + key, value); }
+void ToolSettingsManager::set_inapp_shortcut(const QString &key, const QString &value) {
+    qsettings.setValue("inapp/" + key, value);
+    note_capture_replay_key_written("inapp/" + key);
+}
 
 std::optional<QVariant> ToolSettingsManager::accessor_value(const QString &name) const {
 #define SETTING_AS(accessor, key, path, Type, initial, scope, getter, setter) \
@@ -323,6 +328,15 @@ void ToolSettingsManager::import_settings(const QVariantMap &values) {
         _save_tool_settings(*tool);
     }
 }
+// The replay keys the 2.2.2 defaults put on the arrows.
+static bool is_capture_replay_key(const QString &path) {
+    return path == QLatin1String("inapp/inapp_prev_capture") || path == QLatin1String("inapp/inapp_next_capture");
+}
+// A replay key the user sets themselves must not be pulled back to , and . by the next launch,
+// so any explicit write stamps the migration as done.
+void ToolSettingsManager::note_capture_replay_key_written(const QString &path) {
+    if (is_capture_replay_key(path)) set_capture_replay_keys_version(1);
+}
 void ToolSettingsManager::migrate_capture_replay_keys() {
     constexpr int CURRENT = 1;
     if (get_capture_replay_keys_version() >= CURRENT) return;
@@ -332,15 +346,21 @@ void ToolSettingsManager::migrate_capture_replay_keys() {
         {"inapp_prev_capture", ","},
         {"inapp_next_capture", "."},
     };
+    bool moved = false;
     for (const auto &[key, moved_to] : MOVED) {
         const QString path = QString("inapp/") + QLatin1String(key);
         if (!qsettings.contains(path)) continue;
         const QString value = qsettings.value(path).toString().trimmed().toLower();
         if (value != QLatin1String("left") && value != QLatin1String("right")) continue;
         qsettings.setValue(path, QString::fromLatin1(moved_to));
+        moved = true;
         log_debug(T("截图历史切换键从方向键改为 {key}", {{"key", QString::fromLatin1(moved_to)}}), "Settings");
     }
-    set_capture_replay_keys_version(CURRENT);
+    // Writing the version into a settings file that holds nothing yet would make it look like an
+    // install from an older version to keep_older_hotkey_defaults, which then overrides the fresh
+    // hotkey defaults. A fresh install has nothing to migrate, so it stays untouched and picks the
+    // version up once something is stored (or the user sets one of these keys).
+    if (moved || !qsettings.settings().allKeys().isEmpty()) set_capture_replay_keys_version(CURRENT);
 }
 
 void ToolSettingsManager::keep_older_hotkey_defaults() {

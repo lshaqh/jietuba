@@ -75,7 +75,9 @@ private:
     int decoder_w_ = 0;
     int decoder_h_ = 0;
     PlayState state_ = PlayState::IDLE;
-    bool loop_ = true;
+    // The engine plays once by default; the playback toolbar turns the loop on and the
+    // controller pushes its state down, so a bare engine keeps its single-pass contract.
+    bool loop_ = false;
     std::unique_ptr<gifrecorder::FrameDecoder> decoder_;
     QTimer timer_;
 };

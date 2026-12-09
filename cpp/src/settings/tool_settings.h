@@ -134,6 +134,8 @@ public:
     // A settings file written by an older build still holds left/right: those two values are
     // rewritten, and only those, so a key the user picked themselves stays. Once per file.
     void migrate_capture_replay_keys();
+    // Marks the migration done when the user writes one of the two replay keys themselves.
+    void note_capture_replay_key_written(const QString &path);
     // Reads and writes the settings file at path from now on (data_folder::move_settings_file).
     void use_settings_file(const QString &path);
     static bool is_absolute_save_path(const QString &value);

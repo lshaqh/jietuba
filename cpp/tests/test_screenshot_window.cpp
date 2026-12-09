@@ -991,11 +991,12 @@ private slots:
     // The replay keys have usable defaults, and the limit can switch the feature off.
     void historyReplayKeysAndLimit() {
         QCOMPARE(config_->get_capture_history_limit(), 10);
-        QCOMPARE(config_->get_inapp_shortcut("inapp_prev_capture"), QString("left"));
-        QCOMPARE(config_->get_inapp_shortcut("inapp_next_capture"), QString("right"));
+        // 2.2.3 put the replay on , and . so the arrows nudge the cursor again.
+        QCOMPARE(config_->get_inapp_shortcut("inapp_prev_capture"), QString(","));
+        QCOMPARE(config_->get_inapp_shortcut("inapp_next_capture"), QString("."));
         const auto bindings = load_inapp_bindings({"inapp_prev_capture", "inapp_next_capture"});
-        QCOMPARE(bindings.value("inapp_prev_capture").first, int(Qt::Key_Left));
-        QCOMPARE(bindings.value("inapp_next_capture").first, int(Qt::Key_Right));
+        QCOMPARE(bindings.value("inapp_prev_capture").first, int(Qt::Key_Comma));
+        QCOMPARE(bindings.value("inapp_next_capture").first, int(Qt::Key_Period));
         config_->set_capture_history_limit(0);
         QCOMPARE(config_->get_capture_history_limit(), 0);
     }
