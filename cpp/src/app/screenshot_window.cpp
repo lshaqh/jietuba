@@ -62,6 +62,7 @@ ScreenshotShortcutHandler::ScreenshotShortcutHandler(ScreenshotWindow *window) :
     QStringList bound_keys = {
         "inapp_confirm", "inapp_pin", "inapp_undo", "inapp_redo",
         "inapp_delete", "inapp_restore_last_region",
+        "inapp_prev_capture", "inapp_next_capture",
         "inapp_zoom_in", "inapp_zoom_out", "inapp_translate",
         "inapp_text_recognize", "inapp_formula_recognize", "inapp_collage", "inapp_save", "inapp_quick_save", "inapp_upload",
     };

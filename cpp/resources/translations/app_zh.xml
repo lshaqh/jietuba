@@ -1632,6 +1632,9 @@ Replace it?</source>
     <message><source>Clipboard Export</source><translation>剪贴板导出</translation></message>
     <message><source>Save Window Style</source><translation>保存窗口样式</translation></message>
     <message><source>Used when saving screenshots, pins, collages and clipboard images.</source><translation>保存截图、钉图、拼图和剪贴板图片时使用。</translation></message>
+    <message><source>Save Dialog Start Folder</source><translation>保存对话框起始文件夹</translation></message>
+    <message><source>Last Used Folder</source><translation>上次使用的文件夹</translation></message>
+    <message><source>Default Folder</source><translation>默认文件夹</translation></message>
     <message><source>Auto-save Finished Screenshots</source><translation>截图完成时自动保存</translation></message>
     <message><source>Confirmed screenshots, long screenshots, global mouse shortcut screenshots and more.</source><translation>包括确定截图、长截图、全局鼠标截图等。</translation></message>
     <message><source>Saves another copy without the annotations or watermark when there are any.</source><translation>加了标注或水印时，再另存一张没有它们的原图。</translation></message>
@@ -5677,6 +5680,7 @@ This action cannot be undone.</source>
     <message><source>打开文件夹</source><translation>打开文件夹</translation></message>
     <message><source>保存</source><translation>保存</translation></message>
     <message><source>取消保存</source><translation>取消保存</translation></message>
+    <message><source>循环播放</source><translation>循环播放</translation></message>
 </context>
 
 <!-- ========== Selection Info Panel ========== -->
@@ -8141,6 +8145,8 @@ Replace it?</source>
     <message><source>Pinned Window</source><translation>钉图窗口</translation></message>
     <message><source>Clipboard Window</source><translation>剪贴板窗口</translation></message>
     <message><source>Annotation Tools</source><translation>标注工具</translation></message>
+    <message><source>Previous History Screenshot</source><translation>上一张历史截图</translation></message>
+    <message><source>Next History Screenshot</source><translation>下一张历史截图</translation></message>
   </context>
 <context>
     <name>ExcludedProgramsDialog</name>
