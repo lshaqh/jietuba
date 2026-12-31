@@ -60,6 +60,9 @@ bool asks(const Config &config, Kind kind) {
 }
 
 QString start_folder(const Config &config, Kind kind) {
+    // The user can choose whether the dialog starts in the last-used folder or the default one.
+    const QString start_mode = config.get_save_dialog_start_folder();
+    if (start_mode != "last") return folder(config, kind);
     if (!starts_in_custom_folder(config, kind))
         if (const QString last = (config.*settings_of(kind).last)(); Config::is_absolute_save_path(last) && QFileInfo(last).isDir()) return last;
     return folder(config, kind);

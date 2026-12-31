@@ -277,6 +277,17 @@ void build_auto_save_section(SettingsDialog *dialog, SettingsCardGroup *grp) {
     path_card->addControl(btn_change);
     path_card->addControl(open_folder_button(dialog, path_card));
     grp->addSettingCard(path_card);
+    // Where the Save As dialog starts: the last folder used, or the default folder above.
+    auto *start_folder_card = new SettingCard(FluentIcon::Folder, dialog->tr_text("Save Dialog Start Folder"), {}, grp);
+    widen(start_folder_card);
+    auto *start_folder_combo = new ComboBox(start_folder_card->controlContainer);
+    start_folder_combo->addItem(dialog->tr_text("Last Used Folder"), "last");
+    start_folder_combo->addItem(dialog->tr_text("Default Folder"), "default");
+    start_folder_combo->setCurrentIndex(start_folder_combo->findData(config->get_save_dialog_start_folder()));
+    start_folder_card->addControl(start_folder_combo);
+    dialog->behavior_controls.emplace_back("save_dialog_start_folder", start_folder_combo);
+    dialog->set_attr("save_dialog_start_folder_combo", start_folder_combo);
+    grp->addSettingCard(start_folder_card);
     add_format(dialog, grp, AUTO_SAVE_IMAGE);
     QObject::connect(dialog->attr<QComboBox>(combo_attr(AUTO_SAVE_IMAGE.format)), &QComboBox::currentIndexChanged, dialog, [dialog] { describe_file_names(dialog); });
     // One switch per moment; deliver_screenshot decides.

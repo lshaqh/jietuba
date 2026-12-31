@@ -194,6 +194,8 @@ SETTING(quick_save_original_enabled, "app/quick_save_original_enabled", bool, fa
 SETTING(save_dialog_quality, "app/save_dialog_quality", int, 85, Internal, Own, Own)
 SETTING(save_filename_patterns, "app/save_filename_patterns", QStringList, {}, Import, Gen, Gen)
 SETTING(save_dialog_style, "app/save_dialog_style", QString, "modern", Import, Gen, Gen)
+// Where the Save As dialog starts: "last" for the folder of the last save, "default" for the configured folder.
+SETTING(save_dialog_start_folder, "app/save_dialog_start_folder", QString, "last", Import, Gen, Gen)
 SETTING(save_dialog_format, "app/save_dialog_format", QString, "", Internal, Gen, Gen)
 SETTING(save_dialog_last_dir, "app/save_dialog_last_dir", QString, "", Local, Gen, Gen)
 SETTING(save_dialog_path_tags, "app/save_dialog_path_tags", QStringList, {}, Internal, Gen, Gen)
