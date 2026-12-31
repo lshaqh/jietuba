@@ -280,7 +280,7 @@ bool ScreenshotShortcutHandler::show_history_capture(int step) {
         if (history_index_ < 0) {
             // Back to the live screen.
             history_index_ = -1;
-            if (w->scene) w->scene->setBackgroundImage(live_image_);
+            if (w->scene) w->scene->background->update_image(live_image_);
             return true;
         }
         if (history_index_ >= static_cast<int>(items.size())) return false;
@@ -288,11 +288,11 @@ bool ScreenshotShortcutHandler::show_history_capture(int step) {
     const auto &item = items[static_cast<size_t>(history_index_)];
     if (item.content_type != "image" || !item.image_id || item.image_id->isEmpty()) return false;
     const auto data = manager.get_image_data(*item.image_id);
-    if (data.isEmpty()) return false;
+    if (!data || data->isEmpty()) return false;
     QImage history_img;
-    if (!history_img.loadFromData(data)) return false;
+    if (!history_img.loadFromData(*data)) return false;
     if (!w->scene) return false;
-    w->scene->setBackgroundImage(compose_history_canvas(live_image_, history_img, nullptr));
+    w->scene->background->update_image(compose_history_canvas(live_image_, history_img, nullptr));
     return true;
 }
 

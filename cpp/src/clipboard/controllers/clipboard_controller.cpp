@@ -21,6 +21,12 @@
 #include <algorithm>
 #include <limits>
 #include <thread>
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 namespace jietuba::clipboard {
 namespace {
