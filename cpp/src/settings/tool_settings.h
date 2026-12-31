@@ -134,6 +134,12 @@ public:
     // Settings from before the Ctrl+1 to Ctrl+5 defaults store the older defaults of the
     // hotkeys they never set, so an update moves nobody's hotkeys. Once per settings file.
     void keep_older_hotkey_defaults();
+    // 2.2.3 put the screenshot history replay back on , and . so the arrows nudge the cursor.
+    // A settings file written by an older build still holds left/right: those two values are
+    // rewritten, and only those, so a key the user picked themselves stays. Once per file.
+    void migrate_capture_replay_keys();
+    // Marks the migration done when the user writes one of the two replay keys themselves.
+    void note_capture_replay_key_written(const QString &path);
     // Close After Paste used to close the window on a click elsewhere as well; a settings file
     // from then gives that switch the same value.
     void split_clipboard_close_switch();

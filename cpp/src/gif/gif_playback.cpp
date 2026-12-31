@@ -52,10 +52,14 @@ void GifPlayback::start_playback(bool show_cursor, gifrecorder::AnimationFormat 
     toolbar->set_cursor_shown(show_cursor);
     toolbar->set_total_frames(static_cast<int>(frames.size()), recorder_->fps(), recorder_->total_duration_ms());
     connect(toolbar, &PlaybackToolbar::cursor_toggled, cursor, &CursorOverlay::set_cursor_visible);
+    connect(toolbar, &PlaybackToolbar::loop_toggled, this, [this](bool loop) {
+        if (engine_) engine_->set_loop(loop);
+    });
 
     engine_ = new PlaybackEngine(this);
     engine_->load(recorder_->store());
     engine_->set_display_size(preview->width(), preview->height());
+    engine_->set_loop(toolbar->is_looping());
     connect(engine_, &PlaybackEngine::frame_ready, this, &GifPlayback::on_frame_ready);
     connect(engine_, &PlaybackEngine::frame_changed, this, &GifPlayback::update_playhead);
     connect(engine_, &PlaybackEngine::playback_finished, this, &GifPlayback::on_playback_finished);

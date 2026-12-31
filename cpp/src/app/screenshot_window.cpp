@@ -8,6 +8,7 @@
 #include "capture/capture_service.h"
 #include "capture/msaa_element_finder.h"
 #include "capture/system_cursor.h"
+#include "clipboard/core/manager.h"
 #include "core/i18n.h"
 #include "core/last_capture_region.h"
 #include "core/logger.h"
@@ -34,9 +35,12 @@
 #include "tools/toolbar.h"
 #include "canvas/overlay_translation_session.h"
 #include <QApplication>
+#include <QColor>
 #include <QCursor>
 #include <QElapsedTimer>
 #include <QGraphicsPixmapItem>
+#include <QPainter>
+#include <algorithm>
 #include "gif/record_window.h"
 #include <QGraphicsTextItem>
 #include <QKeyEvent>
@@ -131,6 +135,12 @@ bool ScreenshotShortcutHandler::handle_key(QInputEvent *event) {
         return true;
     }
     if (match(event, "inapp_restore_last_region") && restore_last_region()) return true;
+    if (match(event, "inapp_prev_capture")) {
+        if (show_history_capture(+1)) return true;
+    }
+    if (match(event, "inapp_next_capture")) {
+        if (show_history_capture(-1)) return true;
+    }
     if (match(event, "inapp_confirm")) {
         if (w->scene && w->scene->selection_model->is_confirmed()) {
             w->action_handler->handle_confirm();
@@ -230,6 +240,60 @@ bool ScreenshotShortcutHandler::handle_key(QInputEvent *event) {
         }
     }
     return false;
+}
+
+// Paints a history screenshot centred on a canvas the size of the live desktop image.
+QImage compose_history_canvas(const QImage &live, const QImage &history, QRectF *placed) {
+    if (live.isNull() || history.isNull()) return {};
+    QImage canvas(live.size(), live.format());
+    canvas.fill(Qt::transparent);
+    QPainter painter(&canvas);
+    const double scale = std::min(static_cast<double>(live.width()) / history.width(), static_cast<double>(live.height()) / history.height());
+    const int w = static_cast<int>(history.width() * scale);
+    const int h = static_cast<int>(history.height() * scale);
+    const int x = (live.width() - w) / 2;
+    const int y = (live.height() - h) / 2;
+    if (placed) *placed = QRectF(x, y, w, h);
+    painter.drawImage(x, y, history.scaled(w, h, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    painter.end();
+    return canvas;
+}
+
+// Steps through recent images in the clipboard history.
+bool ScreenshotShortcutHandler::show_history_capture(int step) {
+    auto *w = window;
+    auto &manager = clipboard::ClipboardManager::instance();
+    if (!manager.is_available()) return false;
+    const int limit = get_tool_settings_manager()->get_app_setting("capture_history_limit", 10).toInt();
+    if (limit <= 0) return false;
+    auto items = manager.get_history(0, limit, std::nullopt, clipboard::FilterRule::of_kind("image"));
+    if (items.isEmpty()) return false;
+    std::sort(items.begin(), items.end(), [](const clipboard::ClipboardItem &a, const clipboard::ClipboardItem &b) {
+        if (a.updated_at.isValid() && b.updated_at.isValid() && a.updated_at != b.updated_at) return a.updated_at > b.updated_at;
+        return a.id > b.id;
+    });
+    if (history_index_ < 0) {
+        live_image_ = w->original_image;
+        history_index_ = step > 0 ? 0 : static_cast<int>(items.size()) - 1;
+    } else {
+        history_index_ += step;
+        if (history_index_ < 0) {
+            // Back to the live screen.
+            history_index_ = -1;
+            if (w->scene) w->scene->setBackgroundImage(live_image_);
+            return true;
+        }
+        if (history_index_ >= static_cast<int>(items.size())) return false;
+    }
+    const auto &item = items[static_cast<size_t>(history_index_)];
+    if (item.content_type != "image" || !item.image_id || item.image_id->isEmpty()) return false;
+    const auto data = manager.get_image_data(*item.image_id);
+    if (data.isEmpty()) return false;
+    QImage history_img;
+    if (!history_img.loadFromData(data)) return false;
+    if (!w->scene) return false;
+    w->scene->setBackgroundImage(compose_history_canvas(live_image_, history_img, nullptr));
+    return true;
 }
 
 bool ScreenshotShortcutHandler::restore_last_region() {

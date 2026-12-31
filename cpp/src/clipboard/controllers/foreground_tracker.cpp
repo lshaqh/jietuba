@@ -30,6 +30,46 @@ const QString WATCHER = "clipboard";
 #ifdef Q_OS_WIN
 namespace {
 HWND as_hwnd(Hwnd hwnd) { return reinterpret_cast<HWND>(hwnd); }
+
+// Windows 8+ places Start / Search in ZBID_IMMERSIVE_MOGO and
+// ZBID_IMMERSIVE_SEARCH. Third-party windows are always in ZBID_DESKTOP, so
+// WS_EX_TOPMOST cannot put the picker above them: bands never mix.
+const QSet<QString> &immersive_classes() {
+    static const QSet<QString> classes{
+        "Windows.UI.Core.CoreWindow",
+        "Windows.UI.Input.InputSite.WindowClass",
+        "XamlExplorerHostIslandWindow"};
+    return classes;
+}
+
+const QSet<QString> &shell_hosts() {
+    static const QSet<QString> hosts{
+        "StartMenuExperienceHost.exe", "SearchHost.exe",
+        "ShellExperienceHost.exe", "SearchApp.exe"};
+    return hosts;
+}
+
+QString process_base_name(HWND hwnd) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hwnd, &pid);
+    if (!pid) return {};
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!process) return {};
+    wchar_t image[MAX_PATH] = {};
+    DWORD length = MAX_PATH;
+    const BOOL ok = QueryFullProcessImageNameW(process, 0, image, &length);
+    CloseHandle(process);
+    if (!ok) return {};
+    const QString path = QString::fromWCharArray(image, static_cast<int>(length));
+    const int slash = qMax(path.lastIndexOf(QLatin1Char('\\')), path.lastIndexOf(QLatin1Char('/')));
+    return slash >= 0 ? path.mid(slash + 1) : path;
+}
+
+bool is_shell_flyout(HWND hwnd) {
+    if (!hwnd) return false;
+    if (!immersive_classes().contains(get_window_class(reinterpret_cast<Hwnd>(hwnd)))) return false;
+    return shell_hosts().contains(process_base_name(hwnd));
+}
 }
 
 Hwnd get_foreground_hwnd() { return reinterpret_cast<Hwnd>(GetForegroundWindow()); }
@@ -53,6 +93,35 @@ QString get_window_class(Hwnd hwnd) {
 bool can_take_focus(Hwnd hwnd) { return !(GetWindowLongW(as_hwnd(hwnd), GWL_EXSTYLE) & WS_EX_NOACTIVATE); }
 
 quint32 get_current_pid() { return GetCurrentProcessId(); }
+
+Hwnd dismiss_shell_flyout() {
+    const HWND foreground = GetForegroundWindow();
+    if (!is_shell_flyout(foreground)) return 0;
+    // Light-dismiss: hand the foreground back to a normal desktop window.
+    const HWND shell_tray = FindWindowW(L"Shell_TrayWnd", nullptr);
+    if (shell_tray) {
+        SetForegroundWindow(shell_tray);
+        // Give Windows a moment to process the light-dismiss.
+        Sleep(50);
+        const HWND restored = GetForegroundWindow();
+        if (restored && restored != foreground) return reinterpret_cast<Hwnd>(restored);
+    }
+    // Fallback: try the desktop window.
+    const HWND progman = FindWindowW(L"Progman", nullptr);
+    if (progman) {
+        SetForegroundWindow(progman);
+        Sleep(50);
+        const HWND restored = GetForegroundWindow();
+        if (restored && restored != foreground) return reinterpret_cast<Hwnd>(restored);
+    }
+    return 0;
+}
+
+void ensure_topmost(Hwnd hwnd) {
+    if (!hwnd) return;
+    HWND handle = as_hwnd(hwnd);
+    SetWindowPos(handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+}
 #else
 Hwnd get_foreground_hwnd() { return mac::front_application(); }
 
@@ -74,6 +143,10 @@ quint32 get_current_pid() { return static_cast<quint32>(QCoreApplication::applic
 bool is_shell_window(Hwnd hwnd) { return shell_classes().contains(get_window_class(hwnd)); }
 
 Hwnd ForegroundWindowTracker::target_hwnd() const { return is_alive(target_hwnd_) ? target_hwnd_ : 0; }
+
+#ifdef Q_OS_WIN
+Hwnd ForegroundWindowTracker::target_focus() const { return target_focus_; }
+#endif
 
 void ForegroundWindowTracker::start() {
     sample();
@@ -110,6 +183,12 @@ bool ForegroundWindowTracker::consider(Hwnd hwnd) {
     if (!eligible(hwnd)) return false;
     if (hwnd == target_hwnd_) return false;
     target_hwnd_ = hwnd;
+#ifdef Q_OS_WIN
+    // Record the child control that owns the keyboard focus while the window is still in front.
+    target_focus_ = 0;
+    HWND focus = GetFocus();
+    if (focus && IsChild(as_hwnd(hwnd), focus)) target_focus_ = reinterpret_cast<Hwnd>(focus);
+#endif
     log_debug(T("粘贴目标更新为 {hwnd} ({cls})", {{"hwnd", static_cast<qulonglong>(hwnd)}, {"cls", get_window_class(hwnd)}}), "Clipboard");
     return true;
 }

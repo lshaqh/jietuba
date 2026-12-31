@@ -166,6 +166,24 @@ bool use_modern_save_dialog(ToolSettingsManager *config) {
     return config->get_save_dialog_style() != "classic";
 }
 
+QString classic_save_directory(ToolSettingsManager *config) {
+    if (!config) config = get_tool_settings_manager();
+    return save_locations::dialog_folder(*config, save_locations::Image);
+}
+
+QString classic_save_suggestion(ToolSettingsManager *config, const QString &file_name) {
+    if (!config) config = get_tool_settings_manager();
+    return QDir(classic_save_directory(config)).filePath(file_name);
+}
+
+void remember_save_dir(ToolSettingsManager *config, const QString &saved_path) {
+    if (!config) config = get_tool_settings_manager();
+    const QFileInfo info(saved_path);
+    const QString directory = info.isDir() ? info.absoluteFilePath() : info.absolutePath();
+    if (directory.isEmpty() || !QFileInfo(directory).isDir()) return;
+    save_locations::remember_folder(*config, save_locations::Image, QDir::toNativeSeparators(directory));
+}
+
 void save_image_interactively(QWidget *parent, const QImage &image, const QString &base_name, ToolSettingsManager *config,
                               const std::shared_ptr<SaveService> &service, save_locations::Kind kind) {
     if (use_modern_save_dialog(config)) {

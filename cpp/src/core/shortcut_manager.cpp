@@ -87,6 +87,7 @@ const QStringList &default_inapp_keys() {
     static const QStringList keys = {
         "inapp_confirm", "inapp_pin", "inapp_undo", "inapp_redo",
         "inapp_delete", "inapp_restore_last_region",
+        "inapp_prev_capture", "inapp_next_capture",
         "inapp_copy_pin", "inapp_copy_pin_text", "inapp_pin_reset_size",
         "inapp_thumbnail", "inapp_toggle_toolbar", "inapp_pin_hide_annotations", "inapp_pin_lock", "inapp_pin_text_mode", "inapp_pin_text_selection",
         "inapp_zoom_in", "inapp_zoom_out", "inapp_translate",
@@ -604,6 +605,11 @@ const QMap<int, QString> &get_key_display_map() {
             {Qt::Key_Home, "Home"}, {Qt::Key_End, "End"}, {Qt::Key_Left, "Left"}, {Qt::Key_Up, "Up"},
             {Qt::Key_Right, "Right"}, {Qt::Key_Down, "Down"}, {Qt::Key_PageUp, "PageUp"}, {Qt::Key_PageDown, "PageDown"},
             {Qt::Key_Space, "Space"},
+            // Punctuation: the capture history replay defaults to , and ., so a binding on either
+            // has to round-trip through the settings file and the recorder.
+            {Qt::Key_Comma, ","}, {Qt::Key_Period, "."}, {Qt::Key_Semicolon, ";"}, {Qt::Key_Slash, "/"},
+            {Qt::Key_Minus, "-"}, {Qt::Key_Equal, "="}, {Qt::Key_BracketLeft, "["}, {Qt::Key_BracketRight, "]"},
+            {Qt::Key_Backslash, "\\"}, {Qt::Key_Apostrophe, "'"}, {Qt::Key_QuoteLeft, "`"},
         };
         for (const auto &[key, name] : entries) result[key] = name;
         return result;
@@ -623,6 +629,12 @@ const QMap<QString, int> &get_key_parse_map() {
             {"Home", Qt::Key_Home, {}}, {"End", Qt::Key_End, {}}, {"Left", Qt::Key_Left, {}}, {"Up", Qt::Key_Up, {}},
             {"Right", Qt::Key_Right, {}}, {"Down", Qt::Key_Down, {}}, {"PageUp", Qt::Key_PageUp, {}},
             {"PageDown", Qt::Key_PageDown, {}}, {"Space", Qt::Key_Space, {}},
+            // Punctuation keys for the capture history replay.
+            {",", Qt::Key_Comma, {"comma", "<"}}, {".", Qt::Key_Period, {"period", ">"}},
+            {";", Qt::Key_Semicolon, {}}, {"/", Qt::Key_Slash, {}},
+            {"-", Qt::Key_Minus, {}}, {"=", Qt::Key_Equal, {}},
+            {"[", Qt::Key_BracketLeft, {}}, {"]", Qt::Key_BracketRight, {}},
+            {"\\", Qt::Key_Backslash, {}}, {"'", Qt::Key_Apostrophe, {}}, {"`", Qt::Key_QuoteLeft, {}},
         };
         for (const auto &[name, key, aliases] : entries) {
             result[QString(name).toLower()] = key;

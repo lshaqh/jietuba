@@ -281,8 +281,29 @@ void ClipboardController::send_paste_keystroke(bool explicit_paste) {
     if (!explicit_paste && !auto_paste_enabled) return;
     const Hwnd target_hwnd = foreground_tracker_.target_hwnd();
     const bool kept_focus = target_keeps_focus;
+#ifdef Q_OS_WIN
+    const Hwnd target_focus = foreground_tracker_.target_focus();
+    // Queued so the clipboard window is closed or hidden first and cannot take the focus back.
+    QTimer::singleShot(0, [target_hwnd, target_focus, kept_focus] {
+        if (target_focus) {
+            // A child control (Explorer's address bar) has the focus; use WM_PASTE directly
+            // after activating the parent window, since simulated keys would go to the wrong place.
+            HWND parent = reinterpret_cast<HWND>(target_hwnd);
+            HWND focus = reinterpret_cast<HWND>(target_focus);
+            if (IsWindow(parent) && IsWindow(focus)) {
+                set_foreground_window(target_hwnd);
+                QTimer::singleShot(150, [focus] {
+                    SendMessageW(focus, WM_PASTE, 0, 0);
+                });
+                return;
+            }
+        }
+        paste_to_target(target_hwnd, kept_focus);
+    });
+#else
     // Queued so the clipboard window is closed or hidden first and cannot take the focus back.
     QTimer::singleShot(0, [target_hwnd, kept_focus] { paste_to_target(target_hwnd, kept_focus); });
+#endif
 }
 
 bool ClipboardController::paste_item(qint64 item_id, const CloseCallback &on_close_callback, bool explicit_paste) {
@@ -708,7 +729,21 @@ void ClipboardController::set_paste_target_exclusion(std::function<bool(Hwnd)> p
 
 void ClipboardController::on_window_show() {
     // showEvent comes before the window gets focus, so the foreground is still the user's window.
+#ifdef Q_OS_WIN
+    // WA_ShowWithoutActivating keeps the user's editor in front, so
+    // focused_child_control() captures the real caret owner. The exception is
+    // when Start / Search is open: Windows 8+ puts those flyouts in a higher
+    // z-order band that no third-party WS_EX_TOPMOST window can cover, and the
+    // tracker would record SearchHost.exe as the paste target. Hand the
+    // foreground back to a normal desktop window first (light-dismiss), then
+    // remember that window explicitly because SetForegroundWindow settles
+    // asynchronously and start()'s sample() may still see the shell host.
+    const Hwnd restored = dismiss_shell_flyout();
     foreground_tracker_.start();
+    if (restored) foreground_tracker_.remember(restored);
+#else
+    foreground_tracker_.start();
+#endif
     load_history();
 }
 

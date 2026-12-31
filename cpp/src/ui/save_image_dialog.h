@@ -32,6 +32,13 @@ std::vector<std::pair<QString, QVariant>> pdf_page_size_choices();
 
 // Whether interactive saves open SaveImageDialog rather than the system Save As dialog.
 bool use_modern_save_dialog(ToolSettingsManager *config);
+
+// One place for the folder every save picker starts in: the last folder anything was saved to, or the configured screenshot folder when there is none yet.
+QString classic_save_directory(ToolSettingsManager *config);
+// classic_save_directory() plus a file name: a full path for the system Save As dialog.
+QString classic_save_suggestion(ToolSettingsManager *config, const QString &file_name);
+// Records the folder of a successful save. saved_path may be a file or a chosen folder.
+void remember_save_dir(ToolSettingsManager *config, const QString &saved_path);
 // The save window, or the system Save As dialog when the setting asks for it.
 void save_image_interactively(QWidget *parent, const QImage &image, const QString &base_name, ToolSettingsManager *config,
                               const std::shared_ptr<SaveService> &service, save_locations::Kind kind = save_locations::Image);

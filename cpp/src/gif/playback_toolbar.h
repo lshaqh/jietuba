@@ -101,6 +101,8 @@ public:
     // While a file is written nothing else can be done but cancel that with the close button.
     void set_saving(bool saving);
     RangeSlider *slider() const { return slider_; }
+    // The loop switch, on unless the user turned it off.
+    bool is_looping() const { return loop_btn_ ? loop_btn_->isChecked() : true; }
 signals:
     void play_pause();
     void speed_changed(double speed);
@@ -112,6 +114,8 @@ signals:
     void close_requested();
     // The cursor display switch.
     void cursor_toggled(bool visible);
+    // The loop switch.
+    void loop_toggled(bool loop);
     void key_place_selected(jietuba::KeyPlace place);
     // Of a video.
     void muted_toggled(bool muted);
@@ -150,6 +154,7 @@ private:
     QLabel *time_label_ = nullptr;
     ClickMenuButton *speed_label_ = nullptr;
     QPushButton *play_btn_ = nullptr;
+    QPushButton *loop_btn_ = nullptr;
     QPushButton *rerecord_btn_ = nullptr;
     QPushButton *cursor_btn_ = nullptr;
     QPushButton *audio_btn_ = nullptr;

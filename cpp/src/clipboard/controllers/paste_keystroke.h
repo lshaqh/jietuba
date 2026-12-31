@@ -24,6 +24,18 @@ void end_composition(Hwnd hwnd);
 // foreground unless that is this application. kept_focus: hwnd kept the focus while the
 // paste was chosen, so a composition there is ended first.
 void paste_to_target(Hwnd hwnd, bool kept_focus = false);
+#ifdef Q_OS_WIN
+// The child control that owns the focus inside hwnd, or 0 when focus is on hwnd
+// itself. Explorer's address bar is a child control: activating the top-level
+// window puts focus on the file list, so simulated Ctrl+V has to be directed
+// back to the control the user was typing in.
+Hwnd focused_child_control(Hwnd hwnd);
+// A visible Edit inside an Explorer window. The address bar only owns an Edit
+// while it is in edit mode; losing activation hides it and clears the thread's
+// focus, so neither remembered focus nor simulated keys can reach it.
+Hwnd visible_address_bar_edit(Hwnd hwnd);
+bool is_explorer_window(Hwnd hwnd);
+#endif
 // Hands every paste_to_target call to handler instead of pressing keys; empty restores.
 void set_paste_to_target_for_test(std::function<void(Hwnd, bool)> handler);
 // Hands every key event (virtual key, key up) to sender instead of the system; empty restores.

@@ -45,6 +45,9 @@ public:
     void seek(int index);
     void set_speed(double speed);
     void set_trim(int start, int end);
+    // Looping restarts at trim_start instead of stopping on the last frame.
+    void set_loop(bool loop) { loop_ = loop; }
+    bool is_looping() const { return loop_; }
     // Decodes one frame while the caller waits: for the first one, which is always in memory.
     QImage get_frame_image(int index, int display_width, int display_height) const;
 signals:
@@ -79,6 +82,9 @@ private:
     int decoder_w_ = 0;
     int decoder_h_ = 0;
     PlayState state_ = PlayState::IDLE;
+    // The engine plays once by default; the toolbar turns the loop on and the
+    // controller pushes its state down, so a bare engine keeps its single-pass contract.
+    bool loop_ = false;
     std::unique_ptr<gifrecorder::FrameDecoder> decoder_;
     int decoder_start_ = 0;
     // Its first frame is not here yet; the timer runs, whatever the state.

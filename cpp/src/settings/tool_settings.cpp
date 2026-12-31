@@ -250,12 +250,17 @@ QVariant ToolSettingsManager::get_app_setting(const QString &key, QVariant fallb
     return typed_value(app_setting_path(key), fallback);
 }
 void ToolSettingsManager::set_app_setting(const QString &key, const QVariant &value) {
-    qsettings.setValue(app_setting_path(key), value);
+    const QString path = app_setting_path(key);
+    qsettings.setValue(path, value);
+    note_capture_replay_key_written(path);
 }
 QString ToolSettingsManager::get_inapp_shortcut(const QString &key) const {
     return qsettings.value("inapp/" + key, app_defaults_.value(key, "")).toString();
 }
-void ToolSettingsManager::set_inapp_shortcut(const QString &key, const QString &value) { qsettings.setValue("inapp/" + key, value); }
+void ToolSettingsManager::set_inapp_shortcut(const QString &key, const QString &value) {
+    qsettings.setValue("inapp/" + key, value);
+    note_capture_replay_key_written("inapp/" + key);
+}
 
 std::optional<QVariant> ToolSettingsManager::accessor_value(const QString &name) const {
 #define SETTING_AS(accessor, key, path, Type, initial, scope, getter, setter) \
@@ -385,6 +390,34 @@ void ToolSettingsManager::keep_older_hotkey_defaults() {
 void ToolSettingsManager::split_clipboard_close_switch() {
     if (qsettings.contains("clipboard/close_on_click_outside") || !qsettings.contains("clipboard/close_after_paste")) return;
     set_clipboard_close_on_click_outside(get_clipboard_close_after_paste());
+}
+
+// The replay keys the 2.2.2 defaults put on the arrows.
+static bool is_capture_replay_key(const QString &path) {
+    return path == QLatin1String("inapp/inapp_prev_capture") || path == QLatin1String("inapp/inapp_next_capture");
+}
+
+void ToolSettingsManager::migrate_capture_replay_keys() {
+    constexpr int CURRENT = 1;
+    if (get_app_setting("capture_replay_keys_version", 0).toInt() >= CURRENT) return;
+    // A settings file from 2.2.2 or older holds left/right on the two replay keys; rewrite
+    // exactly those two values so the arrows go back to nudging the cursor. A key the user
+    // picked themselves is left alone because it is not left/right.
+    static const std::pair<const char *, const char *> REPLAY[] = {
+        {"inapp/inapp_prev_capture", ","},
+        {"inapp/inapp_next_capture", "."},
+    };
+    for (const auto &[path, value] : REPLAY)
+        if (qsettings.value(path).toString().contains("left") || qsettings.value(path).toString().contains("right"))
+            qsettings.setValue(path, QString::fromLatin1(value));
+    set_app_setting("capture_replay_keys_version", CURRENT);
+}
+
+void ToolSettingsManager::note_capture_replay_key_written(const QString &path) {
+    if (!is_capture_replay_key(path)) return;
+    // The user wrote one of the two keys themselves; mark the migration done so a
+    // deliberate left/right stays instead of being pulled back to , and .
+    set_app_setting("capture_replay_keys_version", 1);
 }
 
 void ToolSettingsManager::use_settings_file(const QString &path) {

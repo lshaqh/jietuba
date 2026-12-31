@@ -393,6 +393,13 @@ void ClipboardWindow::save_window_geometry() {
 void ClipboardWindow::setup_ui() {
     setWindowTitle(tr_text("Clipboard History"));
     setWindowFlags(Qt::Window | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::Tool);
+    // Win+V must not take the foreground. Windows' own clipboard panel and
+    // ClipboardX stay non-activating (WS_EX_NOACTIVATE); Qt's equivalent is
+    // WA_ShowWithoutActivating, which works with Qt::Tool. Without it the
+    // picker activates on show(), the original edit loses its caret (Explorer
+    // leaves address-bar edit mode, browser/chat inputs drop their selection)
+    // and the later Ctrl+V has nowhere to land.
+    setAttribute(Qt::WA_ShowWithoutActivating, true);
     setAttribute(Qt::WA_TranslucentBackground);
     resize(saved_width_, saved_height_);
 

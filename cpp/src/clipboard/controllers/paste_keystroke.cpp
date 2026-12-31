@@ -174,6 +174,57 @@ void paste_to_target(Hwnd hwnd, bool kept_focus) {
     }
     activate_then_paste(hwnd, 0, kept_focus);
 }
+
+// The child control that owns the keyboard focus inside hwnd, or 0 when focus is on hwnd itself.
+Hwnd focused_child_control(Hwnd hwnd) {
+    if (!hwnd) return 0;
+    HWND handle = reinterpret_cast<HWND>(hwnd);
+    HWND focus = GetFocus();
+    if (!focus || focus == handle || !IsChild(handle, focus)) return 0;
+    return reinterpret_cast<Hwnd>(focus);
+}
+
+// Win10's address bar is ComboBoxEx32 -> ComboBox -> Edit, so the Edit is a
+// grandchild. Once the picker window takes the foreground Explorer leaves edit
+// mode: the Edit stays allocated but is hidden, and the thread reports no focus
+// at all. Only a visible Edit can accept WM_PASTE.
+struct EditSearch {
+    HWND preferred = nullptr;     // visible Edit whose parent is a ComboBox
+    HWND first_visible = nullptr; // any visible Edit (search boxes, dialogs)
+    HWND any = nullptr;           // first Edit, even hidden
+};
+
+BOOL CALLBACK collect_edit(HWND child, LPARAM param) {
+    auto *search = reinterpret_cast<EditSearch *>(param);
+    wchar_t cls[64] = {};
+    if (GetClassNameW(child, cls, 64) == 0) return TRUE;
+    if (std::wcscmp(cls, L"Edit") != 0) return TRUE;
+    if (!search->any) search->any = child;
+    if (!IsWindowVisible(child)) return TRUE;
+    if (!search->first_visible) search->first_visible = child;
+    wchar_t parent_cls[64] = {};
+    HWND parent = GetParent(child);
+    if (parent && GetClassNameW(parent, parent_cls, 64) > 0 && std::wcscmp(parent_cls, L"ComboBox") == 0) {
+        if (!search->preferred) search->preferred = child;
+    }
+    return TRUE;
+}
+
+Hwnd visible_address_bar_edit(Hwnd hwnd) {
+    if (!hwnd) return 0;
+    HWND handle = reinterpret_cast<HWND>(hwnd);
+    EditSearch search;
+    EnumChildWindows(handle, collect_edit, reinterpret_cast<LPARAM>(&search));
+    if (search.preferred) return reinterpret_cast<Hwnd>(search.preferred);
+    if (search.first_visible) return reinterpret_cast<Hwnd>(search.first_visible);
+    return 0;
+}
+
+bool is_explorer_window(Hwnd hwnd) {
+    if (!hwnd) return false;
+    const QString cls = get_window_class(hwnd);
+    return cls == "CabinetWClass" || cls == "ExploreWClass";
+}
 #else
 bool set_foreground_window(Hwnd hwnd) { return mac::activate_application(hwnd); }
 

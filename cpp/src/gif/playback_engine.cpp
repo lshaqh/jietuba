@@ -175,6 +175,20 @@ void PlaybackEngine::advance() {
     }
     const int next = current_ + 1;
     if (next > trim_end_) {
+        if (loop_) {
+            // Straight back to the first frame of the trim. The timer keeps running, so the
+            // preview replays until the user pauses or closes it; the decoder is restarted
+            // because it has already run out of frames.
+            start_decoder(trim_start_);
+            current_ = trim_start_;
+            if (!clock_.isValid()) {
+                clock_.start();
+                clock_from_ms_ = times_[static_cast<size_t>(current_)];
+            }
+            emit frame_changed(current_);
+            timer_.start(std::max(0, due_in(current_ + 1)));
+            return;
+        }
         stop_decoder();
         timer_.stop();
         state_ = PlayState::IDLE;
